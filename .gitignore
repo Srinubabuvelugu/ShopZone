@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+flask_env/
+__pycache__/
+*.pyc
+
+# node
+node_modules/
+dist/
+
+# locally uploaded images (product images live in Supabase Storage)
+backend/images/
+
+# personal notes
+*.one
