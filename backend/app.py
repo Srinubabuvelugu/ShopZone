@@ -611,9 +611,10 @@ def admin_order_status(orderid:int):
 #                   Serve the React website and the API together
 # ======================================================================
 # /api/...        -> the Flask routes above (/api/products -> /products)
-# everything else -> the built React app in frontend/dist
+# everything else -> the built React app in backend/site
+# ("npm run build" in the frontend folder writes it there)
 # So one link shows the website and also answers the API calls.
-FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend', 'dist'))
+FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site')
 
 class ServeFrontend:
     def __init__(self, api):
@@ -625,7 +626,7 @@ class ServeFrontend:
             environ['PATH_INFO'] = path[4:] or '/'
             return self.api(environ, start_response)
 
-        # React app is not built (local development): behave as a plain API
+        # React app is not built: behave as a plain API
         if not os.path.isfile(os.path.join(FRONTEND_DIR, 'index.html')):
             return self.api(environ, start_response)
 
