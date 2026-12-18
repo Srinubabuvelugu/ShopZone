@@ -640,6 +640,10 @@ class ServeFrontend:
 app.wsgi_app = ServeFrontend(app.wsgi_app)
 
 
+# Create the tables when the app starts. This also runs under gunicorn
+# (Render), so a new database is ready without any manual step.
+print(createTables())
+
+
 if __name__ == '__main__':
-    print(createTables())
     app.run(debug=True)

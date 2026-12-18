@@ -29,8 +29,16 @@ def imageUrl(filename:str):
 def uploadImage(image, filename:str):
     url, bucket, headers = _settings()
     headers['Content-Type'] = image.mimetype or 'application/octet-stream'
-    response = requests.post(f"{url}/storage/v1/object/{bucket}/{filename}",
-                             headers=headers, data=image.read(), timeout=30)
+    data = image.read()
+    upload_url = f"{url}/storage/v1/object/{bucket}/{filename}"
+    response = requests.post(upload_url, headers=headers, data=data, timeout=30)
+    # first upload in a new Supabase project: create the public bucket and retry
+    if not response.ok and 'Bucket not found' in response.text:
+        requests.post(f"{url}/storage/v1/bucket", timeout=30,
+                      headers={'Authorization': headers['Authorization'],
+                               'apikey': headers['apikey']},
+                      json={'id': bucket, 'name': bucket, 'public': True})
+        response = requests.post(upload_url, headers=headers, data=data, timeout=30)
     if not response.ok:
         raise Exception(f"Image upload failed: {response.text}")
     return imageUrl(filename)
