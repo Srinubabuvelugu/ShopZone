@@ -9,6 +9,8 @@ from functools import wraps
 import os
 import uuid
 from werkzeug.utils import secure_filename
+from werkzeug.utils import send_from_directory as send_static_file
+from werkzeug.exceptions import NotFound
 import razorpay
 
 from dotenv import load_dotenv
@@ -603,6 +605,38 @@ def admin_order_status(orderid:int):
     if status not in ('ordered', 'shipping', 'out for delivery', 'delivered', 'cancelled'):
         return jsonify({'status':'error', 'msg':'Invalid order status'}), 400
     return send_result(*OrderQueries.updateStatus(orderid=orderid, status=status))
+
+
+# ======================================================================
+#                   Serve the React website and the API together
+# ======================================================================
+# /api/...        -> the Flask routes above (/api/products -> /products)
+# everything else -> the built React app in frontend/dist
+# So one link shows the website and also answers the API calls.
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend', 'dist'))
+
+class ServeFrontend:
+    def __init__(self, api):
+        self.api = api
+
+    def __call__(self, environ, start_response):
+        path = environ.get('PATH_INFO', '')
+        if path == '/api' or path.startswith('/api/'):
+            environ['PATH_INFO'] = path[4:] or '/'
+            return self.api(environ, start_response)
+
+        # React app is not built (local development): behave as a plain API
+        if not os.path.isfile(os.path.join(FRONTEND_DIR, 'index.html')):
+            return self.api(environ, start_response)
+
+        try:
+            response = send_static_file(FRONTEND_DIR, path.lstrip('/') or 'index.html', environ)
+        except NotFound:
+            # page links like /cart are handled by React itself
+            response = send_static_file(FRONTEND_DIR, 'index.html', environ)
+        return response(environ, start_response)
+
+app.wsgi_app = ServeFrontend(app.wsgi_app)
 
 
 if __name__ == '__main__':
